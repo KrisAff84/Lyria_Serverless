@@ -1,5 +1,5 @@
 terraform {
-  required_version = "~> 1.7.0"
+  required_version = "~> 1.7"
   required_providers {
     aws = {
       version = "~> 5.82.2"

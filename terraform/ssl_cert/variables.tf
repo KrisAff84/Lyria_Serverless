@@ -34,7 +34,7 @@ variable "key_algorithm" {
 variable "tags" {
   description = "Tags to apply to the SSL certificate"
   type        = map(string)
-  default     = {
+  default = {
     Name    = "SSL Certificate"
     Project = "Lyria"
     Use     = "Static Files CloudFront distribution"

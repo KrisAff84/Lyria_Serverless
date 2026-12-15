@@ -119,13 +119,6 @@ resource "aws_cloudfront_distribution" "static_files" {
 
   }
 
-  # Add logging bucket eventually
-  # logging_config {
-  #   bucket          = var.log_bucket
-  #   include_cookies = false
-  #   prefix          = "static_files/"
-  # }
-
   tags = {
     App = var.name_prefix
     Use = "Caching Static Files"

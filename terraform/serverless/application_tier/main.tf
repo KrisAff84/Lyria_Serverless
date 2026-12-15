@@ -100,8 +100,8 @@ resource "aws_iam_policy" "lambda_dynamodb_s3_access" {
       ]
       },
       {
-        Effect   = "Allow"
-        Action   = "dynamodb:Scan"
+        Effect = "Allow"
+        Action = "dynamodb:Scan"
         Resource = [
           data.aws_dynamodb_table.song_order_dev.arn,
           data.aws_dynamodb_table.song_order_prod.arn

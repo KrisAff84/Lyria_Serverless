@@ -3,7 +3,7 @@ import boto3
 session = boto3.Session(profile_name='kris84')
 aws_s3_region_name = 'us-east-1'
 buckets = {
-    'lyria-storage-2024-dev': 'dev/songs/', 
+    'lyria-storage-2024-dev': 'dev/songs/',
     'lyria-storage-2024-prod': 'songs/'
 }
 

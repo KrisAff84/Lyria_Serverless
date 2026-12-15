@@ -22,5 +22,5 @@ resource "aws_route53_record" "www" {
   type    = "CNAME"
   ttl     = var.cname_ttl
 
-  records = [ "${var.record_name}."]
+  records = ["${var.record_name}."]
 }

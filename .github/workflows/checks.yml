@@ -1,0 +1,85 @@
+name: Checks
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~1.7"
+          terraform_wrapper: false
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Run pre-commit hooks
+        run: make run-pre-commit
+
+  test_python:
+    name: Test Lambda
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Run tests
+        run: make test-python
+
+  test_js:
+    name: Test JS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: make test-js
+
+  build:
+    name: Build Lambda
+    needs: [lint, test_python, test_js]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build Lambda package
+        run: make build
+
+      - name: Upload Lambda package
+        uses: actions/upload-artifact@v7
+        with:
+          name: lambda
+          path: src/lambda.zip
+          if-no-files-found: error

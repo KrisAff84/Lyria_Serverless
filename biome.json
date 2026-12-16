@@ -1,0 +1,30 @@
+{
+    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+    "files": {
+        "includes": [
+            "static/**/*.js",
+            "tests/js/**/*.js"
+        ]
+    },
+    "formatter": {
+        "indentStyle": "space",
+        "indentWidth": 4
+    },
+    "javascript": {
+        "globals": [
+            "fetchData"
+        ]
+    },
+    "json": {
+        "formatter": {
+            "enabled": false
+        }
+    },
+    "linter": {
+        "rules": {
+            "correctness": {
+                "noUndeclaredVariables": "error"
+            }
+        }
+    }
+}

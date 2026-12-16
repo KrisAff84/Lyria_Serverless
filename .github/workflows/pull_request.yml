@@ -1,0 +1,76 @@
+name: Pull Request
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    name: Lint Commit Messages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npx commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
+
+  upload_files:
+    name: Upload Files to Dev Bucket
+    needs: [commits, checks]
+    runs-on: ubuntu-latest
+    env:
+      BUCKET_NAME: "lyria-static-files-dev"
+      AWS_REGION: "us-east-1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check for static file changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA...HEAD" -- static .github/ci_scripts; then
+            echo "No static file changes, skipping upload"
+          else
+            echo "static=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install boto3
+        if: steps.changes.outputs.static == 'true'
+        run: pip install boto3
+
+      - name: Upload Files to Dev Bucket
+        if: steps.changes.outputs.static == 'true'
+        working-directory: .github/ci_scripts
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: python upload_files_to_bucket.py
+
+      - name: Check Dev URL
+        run: echo "http://$BUCKET_NAME.s3-website-$AWS_REGION.amazonaws.com/"

@@ -77,8 +77,10 @@ resource "aws_lambda_function" "lyria" {
   description   = "Lambda function for Lyria - Gets song order from DynamoDB and returns song list, audio and image files"
   handler       = "lambda_function.handler"
   runtime       = "python3.12"
-  filename      = "../../../src/lambda.zip"
+  filename      = data.archive_file.lambda_zip.output_path
   role          = aws_iam_role.lambda_exec.arn
+
+  source_code_hash = data.archive_file.lambda_zip.output_base64sha256
 }
 
 resource "aws_iam_policy" "lambda_dynamodb_s3_access" {
@@ -139,20 +141,10 @@ resource "aws_iam_role_policy_attachment" "lyria_lambda_policy" {
 }
 
 data "archive_file" "lambda_zip" {
-  type        = "zip"
-  source_dir  = "./src"
-  output_path = "./src/lambda.zip"
-}
-
-# Removes the lambda.zip file on a destroy operation
-resource "terraform_data" "lambda_zip_remove" {
-  depends_on = [data.archive_file.lambda_zip]
-
-  provisioner "local-exec" {
-    working_dir = "./src"
-    command     = "rm lambda.zip"
-    when        = destroy
-  }
+  type             = "zip"
+  source_file      = "${path.module}/../../../src/lambda_function.py"
+  output_path      = "${path.module}/../../../src/lambda.zip"
+  output_file_mode = "0644"
 }
 
 ##########################################################

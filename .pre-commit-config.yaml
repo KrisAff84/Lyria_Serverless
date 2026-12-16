@@ -11,6 +11,7 @@ repos:
       - id: end-of-file-fixer
       - id: pretty-format-json
         args: [--autofix, --indent, '4']
+        exclude: ^package(-lock)?\.json$
       - id: trailing-whitespace
       - id: mixed-line-ending
         args: [--fix=lf]
@@ -36,3 +37,30 @@ repos:
       - id: terraform_fmt
         args:
           - --args=-write=true -recursive
+  # These use the versions locked in uv.lock and package-lock.json, so hooks,
+  # make targets, and CI always agree.
+  - repo: local
+    hooks:
+      - id: black
+        name: black
+        entry: uv run black
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff
+        name: ruff
+        entry: uv run ruff check --fix
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: biome
+        name: biome
+        entry: npx biome check --write --no-errors-on-unmatched
+        language: system
+        files: ^(static|tests/js)/.*\.js$
+        require_serial: true
+      - id: commitlint
+        name: commitlint
+        entry: npx commitlint --edit
+        language: system
+        stages: [commit-msg]

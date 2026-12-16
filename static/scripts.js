@@ -1,4 +1,7 @@
 let songIdx = 0;
+let songTitles = [];
+let audioUrls = [];
+let imageUrls = [];
 const audioPlayer = document.getElementById("audio-player");
 const playPauseButton = document.getElementById("play-pause");
 const playIcon = document.getElementById("play-icon");
@@ -6,7 +9,7 @@ const pauseIcon = document.getElementById("pause-icon");
 const skipBackwardButton = document.getElementById("skip-backward");
 const skipForwardButton = document.getElementById("skip-forward");
 
-document.addEventListener("DOMContentLoaded", async  () => {
+document.addEventListener("DOMContentLoaded", async () => {
     const data = await fetchData();
     if (data) {
         initializePlayer(data);
@@ -16,7 +19,6 @@ document.addEventListener("DOMContentLoaded", async  () => {
 });
 
 function initializePlayer(data) {
-
     // Get the song list, audio URLs, and image URLs from the data
     songTitles = data.song_list;
     audioUrls = data.audio_urls;
@@ -25,10 +27,9 @@ function initializePlayer(data) {
     const initialImage = data.current_image_url;
     const initialAudio = data.current_audio_url;
 
-
     // Set initial Song Title
     const dynamicTitle = document.getElementById("dynamic-title");
-    dynamicTitle.innerText = initialSongTitle;
+    dynamicTitle.textContent = initialSongTitle;
 
     // Set initial Song Image
     const songImage = document.getElementById("song-image");
@@ -43,33 +44,34 @@ function initializePlayer(data) {
         const listItem = document.createElement("li");
         listItem.textContent = song;
 
-    // Set the first song as active
-    if (index === 0) {
-        listItem.classList.add("song-list-active");
-    }
+        // Set the first song as active
+        if (index === 0) {
+            listItem.classList.add("song-list-active");
+        }
 
-    // Add an event listener to each song in the list
-    listItem.addEventListener("click", () => {
-        // Update audio, image, and title on song click
-        audioPlayer.src = audioUrls[index];
-        songImage.src = imageUrls[index];
-        dynamicTitle.textContent = song;
+        // Add an event listener to each song in the list
+        listItem.addEventListener("click", () => {
+            // Update audio, image, and title on song click
+            audioPlayer.src = audioUrls[index];
+            songImage.src = imageUrls[index];
+            dynamicTitle.textContent = song;
 
-        // Update the active song in the song list
-        const listItems = document.querySelectorAll("#song-list ul li");
-        listItems.forEach(item => item.classList.remove("song-list-active"));
-        listItem.classList.add("song-list-active");
+            // Update the active song in the song list
+            const listItems = document.querySelectorAll("#song-list ul li");
+            listItems.forEach((item) => {
+                item.classList.remove("song-list-active");
+            });
+            listItem.classList.add("song-list-active");
 
-        // Update the song index
-        songIdx = index;
+            // Update the song index
+            songIdx = index;
 
-        // Play the selected song
-        audioPlayer.play();
-    });
+            // Play the selected song
+            audioPlayer.play();
+        });
 
         songList.appendChild(listItem);
     });
-
 
     playPauseButton.addEventListener("click", () => {
         if (audioPlayer.paused) {
@@ -80,13 +82,13 @@ function initializePlayer(data) {
                     playIcon.style.display = "none";
                     pauseIcon.style.display = "inline"; // Show pause icon
                 })
-                .catch(error => {
+                .catch((error) => {
                     console.error("Autoplay error:", error);
                     // Show the play icon in case of an error
                     playIcon.style.display = "inline";
                     pauseIcon.style.display = "none";
                 });
-                checkPlayPauseState();
+            checkPlayPauseState();
         } else {
             // Pause audio and update icons
             audioPlayer.pause();
@@ -96,44 +98,34 @@ function initializePlayer(data) {
         }
     });
 
-    skipBackwardButton.addEventListener("click", function () {
+    skipBackwardButton.addEventListener("click", () => {
         const newIdx = (songIdx - 1 + songTitles.length) % songTitles.length;
         songIdx = newIdx;
-
-        // Update the active song in the song list
-        const listItems = document.querySelectorAll("#song-list ul li");
-        listItems.forEach(item => item.classList.remove("song-list-active"));
-        listItems[newIdx].classList.add("song-list-active");
 
         // Update the audio player with the new index
         updateAudioPlayer(newIdx);
     });
 
-    skipForwardButton.addEventListener("click", function () {
+    skipForwardButton.addEventListener("click", () => {
         const newIdx = (songIdx + 1) % songTitles.length;
         songIdx = newIdx;
-
-        // Update the active song in the song list
-        const listItems = document.querySelectorAll("#song-list ul li");
-        listItems.forEach(item => item.classList.remove("song-list-active"));
-        listItems[newIdx].classList.add("song-list-active");
 
         // Update the audio player with the new index
         updateAudioPlayer(newIdx);
     });
 
     // Handle the ended event to move to the next song
-    audioPlayer.addEventListener("ended", function () {
+    audioPlayer.addEventListener("ended", () => {
         const newIdx = (songIdx + 1) % songTitles.length;
         songIdx = newIdx;
         updateAudioPlayer(newIdx);
     });
 
-    audioPlayer.addEventListener("playing", function () {
+    audioPlayer.addEventListener("playing", () => {
         checkPlayPauseState();
     });
 
-    audioPlayer.addEventListener("pause", function () {
+    audioPlayer.addEventListener("pause", () => {
         checkPlayPauseState();
     });
 }
@@ -149,7 +141,7 @@ function checkPlayPauseState() {
 }
 
 function playAudio() {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
         if (audioPlayer.paused) {
             audioPlayer.play();
             resolve();
@@ -159,16 +151,15 @@ function playAudio() {
     });
 }
 
-function togglePlayPause() {
-    if (audioPlayer.paused) {
-        audioPlayer.play();
-    } else {
-        audioPlayer.pause();
-    }
-}
-
 function updateAudioPlayer(newIdx) {
-    document.getElementById("dynamic-title").innerText = songTitles[newIdx];
+    // Update the active song in the song list
+    const listItems = document.querySelectorAll("#song-list ul li");
+    listItems.forEach((item) => {
+        item.classList.remove("song-list-active");
+    });
+    listItems[newIdx].classList.add("song-list-active");
+
+    document.getElementById("dynamic-title").textContent = songTitles[newIdx];
     document.getElementById("song-image").src = imageUrls[newIdx];
 
     // Update both the audio file and the audio player source
@@ -179,7 +170,7 @@ function updateAudioPlayer(newIdx) {
         audioPlayer.play();
         playIcon.style.display = "none";
         pauseIcon.style.display = "inline"; // Show pause icon
-        audioPlayer.removeEventListener("canplay", onCanPlay);  // Remove the event listener after the first playback
+        audioPlayer.removeEventListener("canplay", onCanPlay); // Remove the event listener after the first playback
     });
 
     checkPlayPauseState();

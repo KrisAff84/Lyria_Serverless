@@ -13,3 +13,7 @@ staticfiles/
 access_key.txt
 .server_env
 **/test_upload.py
+node_modules/
+src/lambda.zip
+.pytest_cache/
+.ruff_cache/

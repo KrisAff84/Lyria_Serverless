@@ -1,0 +1,42 @@
+.DEFAULT_GOAL := help
+.PHONY: help install lint format test test-python test-js build clean run-pre-commit release-dry-run
+
+help: ## Show available commands
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
+
+install: ## Install dependencies and git hooks
+	uv sync --locked
+	npm ci
+	uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+
+lint: ## Check formatting and lint Python and JS
+	uv run black --check .
+	uv run ruff check .
+	npm run lint
+
+format: ## Format and auto-fix Python and JS
+	uv run ruff check --fix .
+	uv run black .
+	npm run format
+
+test: test-python test-js ## Run all tests
+
+test-python: ## Run the Lambda tests
+	uv run pytest
+
+test-js: ## Run the static site JS tests
+	npm test
+
+build: ## Package the Lambda into src/lambda.zip (Terraform builds its own on deploy)
+	rm -f src/lambda.zip
+	cd src && zip -X lambda.zip lambda_function.py
+
+clean: ## Remove build output and caches
+	rm -rf src/lambda.zip .pytest_cache .ruff_cache
+
+run-pre-commit: ## Run every pre-commit hook on all files
+	@echo "Running pre-commit hooks..."
+	@uv run pre-commit run --all-files
+
+release-dry-run: ## Preview the next release from main (needs GITHUB_TOKEN)
+	npm run release -- --dry-run --no-ci

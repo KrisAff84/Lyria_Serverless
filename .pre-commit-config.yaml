@@ -1,0 +1,66 @@
+default_language_version:
+  node: system
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: pretty-format-json
+        args: [--autofix, --indent, '4']
+        exclude: ^package(-lock)?\.json$
+      - id: trailing-whitespace
+      - id: mixed-line-ending
+        args: [--fix=lf]
+  - repo: https://github.com/pappasam/toml-sort
+    rev: v0.26.0
+    hooks:
+      - id: toml-sort-fix
+        exclude: (^uv.lock)
+  - repo: https://github.com/google/yamlfmt
+    rev: v0.21.0
+    hooks:
+      - id: yamlfmt
+        args: ["-formatter=retain_line_breaks=true,pad_line_comments=2,trim_trailing_whitespace=true,eof_newline=true"]
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.50.1
+    hooks:
+      - id: markdownlint
+        args:
+          - --fix
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.110.0
+    hooks:
+      - id: terraform_fmt
+        args:
+          - --args=-write=true -recursive
+  # These use the versions locked in uv.lock and package-lock.json, so hooks,
+  # make targets, and CI always agree.
+  - repo: local
+    hooks:
+      - id: black
+        name: black
+        entry: uv run black
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff
+        name: ruff
+        entry: uv run ruff check --fix
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: biome
+        name: biome
+        entry: npx biome check --write --no-errors-on-unmatched
+        language: system
+        files: ^(static|tests/js)/.*\.js$
+        require_serial: true
+      - id: commitlint
+        name: commitlint
+        entry: npx commitlint --edit
+        language: system
+        stages: [commit-msg]

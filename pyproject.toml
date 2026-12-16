@@ -1,0 +1,40 @@
+[dependency-groups]
+dev = [
+  "black>=26.12.0,<27",
+  "boto3>=1.45.1,<2",
+  "pre-commit>=4.3.0,<5",
+  "pytest>=9.2.0,<10",
+  "ruff>=0.17.7,<0.18",
+]
+
+[project]
+name = "lyria-serverless"
+version = "0.0.0"
+authors = [
+  { email = "krisaff@gmail.com", name = "Kris Afflerbaugh" },
+]
+description = "Music player website"
+requires-python = ">=3.12,<4.0"
+
+[tool.black]
+force-exclude = "^/(bucket-actions|hooks)/"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests/lambda"]
+
+[tool.ruff]
+extend-exclude = ["bucket-actions", "hooks"]
+force-exclude = true
+
+[tool.ruff.lint]
+ignore = ["E501"]
+select = ["B", "E", "F", "I", "UP"]
+
+[tool.tomlsort]
+all = true
+in_place = true
+overrides."project".first = ["name", "version"]
+sort_first = ["dependency-groups", "project", "tool"]
+spaces_before_inline_comment = 2
+trailing_comma_inline_array = true

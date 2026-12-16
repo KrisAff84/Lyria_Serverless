@@ -1,0 +1,21 @@
+[project]
+name = "lyria-serverless"
+version = "0.0.0"
+authors = [
+    { email = "krisaff@gmail.com", name = "Kris Afflerbaugh" }
+]
+description = "Music player website"
+requires-python = ">=3.12,<4.0"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.3.0,<5",
+]
+
+[tool.tomlsort]
+all = true
+in_place = true
+overrides."project".first = ["name", "version"]
+sort_first = ["project", "dependency-groups", "tool"]
+spaces_before_inline_comment = 2
+trailing_comma_inline_array = true

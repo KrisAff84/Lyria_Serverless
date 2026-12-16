@@ -77,7 +77,7 @@ resource "aws_lambda_function" "lyria" {
   description   = "Lambda function for Lyria - Gets song order from DynamoDB and returns song list, audio and image files"
   handler       = "lambda_function.handler"
   runtime       = "python3.12"
-  filename      = "./src/lambda.zip"
+  filename      = "../../../src/lambda.zip"
   role          = aws_iam_role.lambda_exec.arn
 }
 

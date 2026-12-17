@@ -20,6 +20,8 @@ content_type = {
     "css": "text/css",
     "js": "application/javascript",
     "png": "image/png",
+    "svg": "image/svg+xml",
+    "ico": "image/x-icon",
 }
 
 path = "../../static"  # Path of the directory of files to upload

@@ -17,15 +17,11 @@ authors = [
 description = "Music player website"
 requires-python = ">=3.12,<4.0"
 
-[tool.black]
-force-exclude = "^/(bucket-actions|hooks)/"
-
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests/lambda"]
 
 [tool.ruff]
-extend-exclude = ["bucket-actions", "hooks"]
 force-exclude = true
 
 [tool.ruff.lint]

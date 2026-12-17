@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install dev lint format test test-python test-js build clean run-pre-commit release-dry-run
+.PHONY: help install dev dev-aws lint format test test-python test-js build clean run-pre-commit release-dry-run
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -11,6 +11,9 @@ install: ## Install dependencies and git hooks
 
 dev: ## Run the site locally with a fake backend
 	node dev/server.js
+
+dev-aws: ## Run the site locally, with the admin page signed in to dev's real backend
+	ADMIN_BACKEND=aws node dev/server.js
 
 lint: ## Check formatting and lint Python and JS
 	uv run black --check .
@@ -32,7 +35,8 @@ test-js: ## Run the static site JS tests
 
 build: ## Package the Lambdas into src/*.zip (Terraform builds its own on deploy)
 	rm -f src/*.zip
-	cd src && zip -X lambda.zip lambda_function.py && zip -X player.zip player.py
+	cd src && zip -X lambda.zip lambda_function.py && zip -X player.zip player.py \
+		&& zip -X admin.zip admin.py && zip -X signup_check.zip signup_check.py
 
 clean: ## Remove build output and caches
 	rm -rf src/*.zip .pytest_cache .ruff_cache

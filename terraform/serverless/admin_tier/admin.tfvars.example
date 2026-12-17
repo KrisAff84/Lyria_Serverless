@@ -1,0 +1,4 @@
+# Copy to admin.tfvars, which git ignores, and fill in. See README.md.
+admin_emails         = ["you@gmail.com"]
+google_client_id     = "1234567890-abc.apps.googleusercontent.com"
+google_client_secret = "GOCSPX-..."

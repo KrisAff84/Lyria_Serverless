@@ -40,6 +40,14 @@
                     {
                         "label": "Player Lambda deployment package",
                         "path": "src/player.zip"
+                    },
+                    {
+                        "label": "Admin Lambda deployment package",
+                        "path": "src/admin.zip"
+                    },
+                    {
+                        "label": "Admin sign-up check Lambda deployment package",
+                        "path": "src/signup_check.zip"
                     }
                 ]
             }

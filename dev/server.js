@@ -1,6 +1,9 @@
 // Local development server. Serves the static site and stands in for AWS: the
 // player and admin APIs, S3 uploads and the song catalog all live in memory, so
 // restarting it resets everything. It has no login and must never be deployed.
+//
+// With ADMIN_BACKEND=aws, the admin page uses its real config instead, which on
+// localhost means signing in to dev's Cognito and using dev's admin API.
 
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -42,7 +45,11 @@ class HttpError extends Error {
     }
 }
 
-function createServer() {
+// Points the admin page at the fake API below, with no sign in.
+const FAKE_ADMIN_CONFIG =
+    'export default { apiUrl: "/admin-api", auth: null };\n';
+
+function createServer({ fakeAdmin = true } = {}) {
     const media = new Map(); // id -> { type, body }
     const uploads = new Map(); // uploadId -> { kind, contentType, size, mediaId? }
     let catalog = { version: 1, songs: SAMPLE_TITLES.map(sampleSong) };
@@ -143,6 +150,13 @@ function createServer() {
         const route = `${request.method} ${pathname}`;
         const id = pathname.split("/")[2];
 
+        if (fakeAdmin && route === "GET /lyria/config.js") {
+            response.writeHead(200, {
+                "Cache-Control": "no-store",
+                "Content-Type": "text/javascript",
+            });
+            return response.end(FAKE_ADMIN_CONFIG);
+        }
         if (route === "GET /player-api/index") {
             return sendJson(response, playerSongs());
         }
@@ -268,9 +282,11 @@ function sampleTone(index) {
 
 if (require.main === module) {
     const port = Number(process.env.PORT ?? 8080);
-    createServer().listen(port, "127.0.0.1", () => {
+    const fakeAdmin = process.env.ADMIN_BACKEND !== "aws";
+    createServer({ fakeAdmin }).listen(port, "127.0.0.1", () => {
         console.log(`Player: http://localhost:${port}/`);
-        console.log(`Admin:  http://localhost:${port}/lyria`);
+        console.log(`Admin:  http://localhost:${port}/lyria/`);
+        if (!fakeAdmin) console.log("The admin page uses dev's real backend.");
     });
 }
 

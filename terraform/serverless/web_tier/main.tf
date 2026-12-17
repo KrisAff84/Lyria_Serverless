@@ -106,6 +106,25 @@ resource "aws_cloudfront_distribution" "static_files" {
     compress                 = true
   }
 
+  # The admin page: served at /lyria/, never cached, so changes to it apply
+  # straight away, and with the standard security headers.
+  ordered_cache_behavior {
+    path_pattern               = "/lyria*"
+    allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = "prod_static_files"
+    cache_policy_id            = var.caching_disabled_policy_id
+    origin_request_policy_id   = var.origin_request_policy_id
+    response_headers_policy_id = var.security_headers_policy_id
+    viewer_protocol_policy     = "redirect-to-https"
+    compress                   = true
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.admin_routing.arn
+    }
+  }
+
   restrictions {
     geo_restriction {
       restriction_type = "none"
@@ -123,6 +142,14 @@ resource "aws_cloudfront_distribution" "static_files" {
     App = var.name_prefix
     Use = "Caching Static Files"
   }
+}
+
+resource "aws_cloudfront_function" "admin_routing" {
+  name    = "${var.name_prefix}-admin-routing"
+  comment = "Serves the admin page at /lyria/"
+  runtime = "cloudfront-js-2.0"
+  code    = file("${path.module}/functions/admin_routing.js")
+  publish = true
 }
 
 resource "aws_cloudfront_origin_access_control" "static_files" {

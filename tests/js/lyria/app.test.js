@@ -215,6 +215,8 @@ test("arrow keys reorder songs and keep the handle focused", async () => {
 });
 
 for (const [status, message, offersReload] of [
+    [401, /sign in has expired/, true],
+    [403, /can't manage songs/, false],
     [409, /changed somewhere else/, true],
     [500, /something went wrong/, false],
 ]) {
@@ -234,3 +236,27 @@ for (const [status, message, offersReload] of [
         assert.ok(page.rows()[2].classList.contains("deleted"));
     });
 }
+
+test("says why the songs couldn't be loaded when it's the account", async () => {
+    const page = await openPage({
+        getCatalog: async () => {
+            throw Object.assign(new Error(), { status: 403 });
+        },
+    });
+
+    assert.match(page.status(), /this account can't manage songs/);
+    assert.equal(page.byId("reload").hidden, true);
+});
+
+test("shows the save's notice instead of the usual message", async () => {
+    const notice =
+        "Saved, but the website may show the old songs for up to a day.";
+    const page = await openPage({
+        saveCatalog: async () => ({ ...CATALOG, notice }),
+    });
+
+    page.choose(0, "Delete");
+    await page.save();
+
+    assert.equal(page.status(), notice);
+});

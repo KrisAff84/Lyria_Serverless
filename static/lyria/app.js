@@ -24,9 +24,12 @@ export function startApp(document, api) {
         try {
             draft = state.createDraft(await api.getCatalog());
             render();
-        } catch {
-            status.textContent = "The songs couldn't be loaded.";
-            reload.hidden = false;
+        } catch (error) {
+            const problem = accountProblem(error);
+            status.textContent = problem
+                ? `The songs couldn't be loaded: ${problem}`
+                : "The songs couldn't be loaded.";
+            reload.hidden = error.status === 403;
         } finally {
             app.inert = false;
         }
@@ -37,12 +40,15 @@ export function startApp(document, api) {
         reload.hidden = true;
         status.textContent = "Saving…";
         try {
-            draft = state.createDraft(
-                await api.saveCatalog(state.toSaveRequest(draft)),
-            );
-            render("Saved. Your changes are live.");
+            const saved = await api.saveCatalog(state.toSaveRequest(draft));
+            draft = state.createDraft(saved);
+            render(saved.notice ?? "Saved. Your changes are live.");
         } catch (error) {
-            if (error.status === 409) {
+            const problem = accountProblem(error);
+            if (problem) {
+                render(`Not saved: ${problem}`);
+                reload.hidden = error.status === 403;
+            } else if (error.status === 409) {
                 render(
                     "Not saved: the songs were changed somewhere else. Reload to get the latest, then redo your changes.",
                 );
@@ -263,6 +269,14 @@ export function startApp(document, api) {
     });
 
     return load();
+}
+
+function accountProblem(error) {
+    if (error.status === 401) {
+        return "your sign in has expired. Reload to sign in again.";
+    }
+    if (error.status === 403) return "this account can't manage songs.";
+    return null;
 }
 
 function describeChanges(count) {

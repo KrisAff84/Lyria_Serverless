@@ -5,6 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <!-- Only this site's own scripts can run, so nothing else can read the sign-in tokens -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';
+        img-src 'self' data: blob: https://d339fsp1ckp0lm.cloudfront.net;
+        media-src 'self' blob: https://d339fsp1ckp0lm.cloudfront.net;
+        connect-src 'self' https://*.execute-api.us-east-1.amazonaws.com https://*.auth.us-east-1.amazoncognito.com https://*.s3.amazonaws.com;
+        object-src 'none'; base-uri 'none'; form-action 'none'">
     <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <title>Meet The Afflerbaughs Admin Page</title>
     <!-- Absolute paths, because this page is served at both /lyria and /lyria/ -->
@@ -16,7 +22,10 @@
     <main id="app">
         <header>
             <h1>Meet The Afflerbaughs Admin Page</h1>
-            <button id="add-song" class="primary" type="button" disabled>+ Upload a new song</button>
+            <div class="header-buttons">
+                <button id="add-song" class="primary" type="button" disabled>+ Upload a new song</button>
+                <button id="sign-out" type="button" hidden>Sign out</button>
+            </div>
         </header>
 
         <p id="order-hint">Drag <span aria-hidden="true">≡</span> to reorder, or focus it and use the arrow keys. The top song plays first.</p>
@@ -25,6 +34,7 @@
         <footer>
             <p id="status" role="status">Loading songs…</p>
             <button id="reload" type="button" hidden>Reload songs</button>
+            <button id="sign-in" class="primary" type="button" hidden>Sign in</button>
             <button id="discard" type="button" disabled>Discard</button>
             <button id="save" class="primary" type="button" disabled>Save changes</button>
         </footer>

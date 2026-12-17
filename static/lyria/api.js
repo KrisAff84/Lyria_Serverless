@@ -1,9 +1,11 @@
-// Client for the admin API:
+// Client for the admin API (src/admin.py):
 //   GET  /catalog  -> { version, songs: [{ id, title, audioUrl, imageUrl }] }
 //   PUT  /catalog  <- { version, songs: [{ id?, title, audioUploadId?, imageUploadId? }] }
-//                  -> the saved catalog, or 409 if `version` is out of date
+//                  -> the saved catalog, plus a `notice` if something needs
+//                     saying, or 409 if `version` is out of date
 //   POST /uploads  <- { kind, contentType, size }
 //                  -> { uploadId, url }, where `url` accepts a PUT of the file
+// With `auth`, every request carries its ID token.
 
 export class ApiError extends Error {
     constructor(status) {
@@ -12,17 +14,21 @@ export class ApiError extends Error {
     }
 }
 
-export function createApi(baseUrl) {
+export function createApi(baseUrl, auth = null) {
     async function request(method, path, body, signal) {
+        const token = auth && (await auth.getToken());
         const response = await fetch(`${baseUrl}${path}`, {
             method,
             signal,
             cache: "no-store",
-            ...(body && {
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(body),
-            }),
+            headers: {
+                ...(token && { Authorization: `Bearer ${token}` }),
+                ...(body && { "Content-Type": "application/json" }),
+            },
+            ...(body && { body: JSON.stringify(body) }),
         });
+        // The token was refused, so the next request signs in again.
+        if (response.status === 401) auth?.forget();
         if (!response.ok) throw new ApiError(response.status);
         return response.json();
     }

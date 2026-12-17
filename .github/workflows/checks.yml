@@ -81,5 +81,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: lambda
-          path: src/lambda.zip
+          path: src/*.zip
           if-no-files-found: error

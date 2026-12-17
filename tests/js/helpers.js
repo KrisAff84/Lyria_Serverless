@@ -19,10 +19,11 @@ const SONGS = {
 // network and audio element (jsdom implements neither).
 async function loadPage(
     respond = async () => ({ ok: true, json: async () => SONGS }),
+    url = "https://lyria.test/",
 ) {
     const dom = new JSDOM(readStatic("index.html"), {
         runScripts: "outside-only",
-        url: "https://lyria.test/",
+        url,
     });
     const { window } = dom;
     const { document } = window;

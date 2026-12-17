@@ -14,6 +14,6 @@ access_key.txt
 .server_env
 **/test_upload.py
 node_modules/
-src/lambda.zip
+src/*.zip
 .pytest_cache/
 .ruff_cache/

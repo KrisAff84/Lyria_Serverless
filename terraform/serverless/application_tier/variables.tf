@@ -31,3 +31,9 @@ variable "origin_request_policy_id" {
   description = "ID of the origin request policy for CloudFront"
   default     = "b689b0a8-53d0-40ab-baf2-68738e2966ac" # AllViewerExceptHostHeader
 }
+
+variable "media_domain" {
+  description = "CloudFront domain that serves the audio and image files"
+  type        = string
+  default     = "d339fsp1ckp0lm.cloudfront.net"
+}

@@ -11,7 +11,7 @@
     "format": "biome check --write",
     "lint": "biome check",
     "release": "semantic-release",
-    "test": "node --test \"tests/js/**/*.test.js\""
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/js/**/*.test.js\""
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

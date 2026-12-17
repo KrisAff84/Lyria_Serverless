@@ -13,3 +13,8 @@ data "aws_s3_bucket" "lyria_storage_dev" {
 data "aws_s3_bucket" "lyria_storage_prod" {
   bucket = "lyria-storage-2024-prod"
 }
+
+data "aws_dynamodb_table" "song_catalog" {
+  for_each = local.environments
+  name     = "${var.name-prefix}_song_catalog_${each.key}"
+}

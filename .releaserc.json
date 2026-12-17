@@ -34,8 +34,12 @@
             {
                 "assets": [
                     {
-                        "label": "Lambda deployment package",
+                        "label": "Original Lambda deployment package",
                         "path": "src/lambda.zip"
+                    },
+                    {
+                        "label": "Player Lambda deployment package",
+                        "path": "src/player.zip"
                     }
                 ]
             }

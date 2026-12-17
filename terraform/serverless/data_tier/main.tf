@@ -191,3 +191,24 @@ resource "aws_dynamodb_table" "lyria_song_order" {
     type = var.hash_key_type
   }
 }
+
+#######################################################
+# Song Catalog
+# One item per table, holding every song in order
+#######################################################
+
+resource "aws_dynamodb_table" "song_catalog" {
+  for_each     = toset(["dev", "prod"])
+  name         = "${var.name_prefix}_song_catalog_${each.key}"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "id"
+
+  attribute {
+    name = "id"
+    type = "S"
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+}

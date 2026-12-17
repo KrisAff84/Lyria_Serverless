@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+    <title>Meet The Afflerbaughs Admin Page</title>
+    <!-- Absolute paths, because this page is served at both /lyria and /lyria/ -->
+    <link rel="stylesheet" href="/lyria/styles.css">
+    <script type="module" src="/lyria/main.js"></script>
+</head>
+
+<body>
+    <main id="app">
+        <header>
+            <h1>Meet The Afflerbaughs Admin Page</h1>
+            <button id="add-song" class="primary" type="button" disabled>+ Upload a new song</button>
+        </header>
+
+        <p id="order-hint">Drag <span aria-hidden="true">≡</span> to reorder, or focus it and use the arrow keys. The top song plays first.</p>
+        <ol id="songs" aria-describedby="order-hint"></ol>
+
+        <footer>
+            <p id="status" role="status">Loading songs…</p>
+            <button id="reload" type="button" hidden>Reload songs</button>
+            <button id="discard" type="button" disabled>Discard</button>
+            <button id="save" class="primary" type="button" disabled>Save changes</button>
+        </footer>
+    </main>
+
+    <dialog id="song-dialog" aria-labelledby="dialog-heading">
+        <form id="song-form" method="dialog" novalidate>
+            <h2 id="dialog-heading"></h2>
+
+            <label id="title-field" class="field">
+                <span>Title</span>
+                <input id="title-input" type="text" maxlength="100" autocomplete="off">
+            </label>
+
+            <div id="audio-field" class="field">
+                <label class="drop-zone">
+                    <span class="file-name"></span>
+                    <input type="file" accept=".mp3,audio/mpeg">
+                </label>
+                <audio class="preview" controls hidden></audio>
+            </div>
+
+            <div id="image-field" class="field">
+                <label class="drop-zone">
+                    <span class="file-name"></span>
+                    <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                </label>
+                <img class="preview" alt="Selected image" hidden>
+            </div>
+
+            <progress id="upload-progress" max="1" value="0" aria-label="Upload progress" hidden></progress>
+            <p id="dialog-error" role="alert"></p>
+
+            <div class="dialog-buttons">
+                <button id="dialog-cancel" type="button">Cancel</button>
+                <button id="dialog-submit" class="primary" type="submit"></button>
+            </div>
+        </form>
+    </dialog>
+</body>
+
+</html>

@@ -26,6 +26,10 @@ resource "aws_apigatewayv2_api" "lyria_lambda_api" {
     allow_methods = ["GET"]
     allow_origins = ["*"]
   }
+
+  tags = {
+    App = var.name-prefix
+  }
 }
 
 resource "aws_apigatewayv2_integration" "lyria_lambda_integration" {

@@ -17,11 +17,11 @@ provider "aws" {
 locals {
   environments = toset(["dev", "prod"])
 
-  # The Lambda that each API calls. Prod stays on the original until the admin page
-  # goes live; switching it means changing this to aws_lambda_function.player["prod"].
+  # The Lambda that each API calls. Both read the song catalog, which only the admin
+  # page changes. To go back to the original Lambda, set prod to aws_lambda_function.lyria.arn.
   player_arns = {
     dev  = aws_lambda_function.player["dev"].arn
-    prod = aws_lambda_function.lyria.arn
+    prod = aws_lambda_function.player["prod"].arn
   }
 }
 

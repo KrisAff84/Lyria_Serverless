@@ -57,7 +57,7 @@ repos:
         name: biome
         entry: npx biome check --write --no-errors-on-unmatched
         language: system
-        files: ^(dev|static|tests/js)/.*\.js$
+        files: ^(dev|static|tests/js|terraform/serverless/web_tier/functions)/.*\.js$
         require_serial: true
       - id: commitlint
         name: commitlint

@@ -9,7 +9,7 @@ dev = [
 
 [project]
 name = "lyria-serverless"
-version = "1.0.0"
+version = "1.0.1"
 authors = [
   { email = "krisaff@gmail.com", name = "Kris Afflerbaugh" },
 ]

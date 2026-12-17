@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install lint format test test-python test-js build clean run-pre-commit release-dry-run
+.PHONY: help install dev lint format test test-python test-js build clean run-pre-commit release-dry-run
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -8,6 +8,9 @@ install: ## Install dependencies and git hooks
 	uv sync --locked
 	npm ci
 	uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
+
+dev: ## Run the site locally with a fake backend
+	node dev/server.js
 
 lint: ## Check formatting and lint Python and JS
 	uv run black --check .
@@ -27,12 +30,12 @@ test-python: ## Run the Lambda tests
 test-js: ## Run the static site JS tests
 	npm test
 
-build: ## Package the Lambda into src/lambda.zip (Terraform builds its own on deploy)
-	rm -f src/lambda.zip
-	cd src && zip -X lambda.zip lambda_function.py
+build: ## Package the Lambdas into src/*.zip (Terraform builds its own on deploy)
+	rm -f src/*.zip
+	cd src && zip -X lambda.zip lambda_function.py && zip -X player.zip player.py
 
 clean: ## Remove build output and caches
-	rm -rf src/lambda.zip .pytest_cache .ruff_cache
+	rm -rf src/*.zip .pytest_cache .ruff_cache
 
 run-pre-commit: ## Run every pre-commit hook on all files
 	@echo "Running pre-commit hooks..."

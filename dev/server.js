@@ -1,0 +1,277 @@
+// Local development server. Serves the static site and stands in for AWS: the
+// player and admin APIs, S3 uploads and the song catalog all live in memory, so
+// restarting it resets everything. It has no login and must never be deployed.
+
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+
+const STATIC_DIR = path.join(__dirname, "..", "static");
+const CONTENT_TYPES = {
+    ".css": "text/css",
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+};
+const UPLOAD_RULES = {
+    audio: { types: ["audio/mpeg", "audio/mp3"], maxSize: 50 * 1024 * 1024 },
+    image: {
+        types: ["image/jpeg", "image/png", "image/webp"],
+        maxSize: 10 * 1024 * 1024,
+    },
+};
+const SAMPLE_TITLES = [
+    "Silent Night",
+    "Have Yourself A Merry Little Christmas",
+    "God Rest Ye Merry Gentlemen",
+    "Away In A Manger",
+    "O Little Town Of Bethlehem",
+    "When We're Together",
+    "The First Noel",
+    "Believe",
+    "The JD Quartet - Side 1",
+    "The JD Quartet - Side 2",
+];
+
+class HttpError extends Error {
+    constructor(status) {
+        super(http.STATUS_CODES[status]);
+        this.status = status;
+    }
+}
+
+function createServer() {
+    const media = new Map(); // id -> { type, body }
+    const uploads = new Map(); // uploadId -> { kind, contentType, size, mediaId? }
+    let catalog = { version: 1, songs: SAMPLE_TITLES.map(sampleSong) };
+
+    function addMedia(type, body) {
+        const id = crypto.randomUUID();
+        media.set(id, { type, body });
+        return id;
+    }
+
+    function sampleSong(title, index) {
+        return {
+            id: crypto.randomUUID(),
+            title,
+            audioUrl: `/media/${addMedia("audio/wav", sampleTone(index))}`,
+            imageUrl: `/media/${addMedia("image/svg+xml", sampleImage(index))}`,
+        };
+    }
+
+    function startUpload({ kind, contentType, size }) {
+        const rules = Object.hasOwn(UPLOAD_RULES, kind) && UPLOAD_RULES[kind];
+        if (!rules?.types.includes(contentType)) throw new HttpError(400);
+        if (!(size > 0 && size <= rules.maxSize)) throw new HttpError(400);
+        const uploadId = crypto.randomUUID();
+        uploads.set(uploadId, { kind, contentType, size });
+        return { uploadId, url: `/fake-s3/${uploadId}` };
+    }
+
+    function receiveFile(uploadId, contentType, body) {
+        const upload = uploads.get(uploadId);
+        if (
+            !upload ||
+            upload.contentType !== contentType ||
+            upload.size !== body.length
+        ) {
+            throw new HttpError(403);
+        }
+        upload.mediaId = addMedia(contentType, body);
+    }
+
+    function saveCatalog({ version, songs }) {
+        if (version !== catalog.version) throw new HttpError(409);
+        if (!Array.isArray(songs) || songs.length === 0) {
+            throw new HttpError(400);
+        }
+        const fileUrl = (uploadId, kind, existing) => {
+            if (!uploadId) return existing;
+            const upload = uploads.get(uploadId);
+            if (upload?.kind !== kind || !upload.mediaId) {
+                throw new HttpError(400);
+            }
+            return `/media/${upload.mediaId}`;
+        };
+        const saved = songs.map((song) => {
+            const existing = catalog.songs.find(({ id }) => id === song.id);
+            const result = {
+                id: existing?.id ?? crypto.randomUUID(),
+                title: song.title?.trim(),
+                audioUrl: fileUrl(
+                    song.audioUploadId,
+                    "audio",
+                    existing?.audioUrl,
+                ),
+                imageUrl: fileUrl(
+                    song.imageUploadId,
+                    "image",
+                    existing?.imageUrl,
+                ),
+            };
+            const unknown = song.id && !existing;
+            if (unknown || !Object.values(result).every(Boolean)) {
+                throw new HttpError(400);
+            }
+            return result;
+        });
+        if (new Set(saved.map(({ id }) => id)).size !== saved.length) {
+            throw new HttpError(400);
+        }
+        catalog = { version: version + 1, songs: saved };
+        return catalog;
+    }
+
+    // The same response as src/player.py
+    function playerSongs() {
+        const [first] = catalog.songs;
+        return {
+            song_list: catalog.songs.map((song) => song.title),
+            audio_urls: catalog.songs.map((song) => song.audioUrl),
+            image_urls: catalog.songs.map((song) => song.imageUrl),
+            current_title: first.title,
+            current_audio_url: first.audioUrl,
+            current_image_url: first.imageUrl,
+        };
+    }
+
+    async function handle(request, response) {
+        const { pathname } = new URL(request.url, "http://localhost");
+        const route = `${request.method} ${pathname}`;
+        const id = pathname.split("/")[2];
+
+        if (route === "GET /player-api/index") {
+            return sendJson(response, playerSongs());
+        }
+        if (route === "GET /admin-api/catalog") {
+            return sendJson(response, catalog);
+        }
+        if (route === "PUT /admin-api/catalog") {
+            return sendJson(response, saveCatalog(await readJson(request)));
+        }
+        if (route === "POST /admin-api/uploads") {
+            return sendJson(response, startUpload(await readJson(request)));
+        }
+        if (route.startsWith("PUT /fake-s3/")) {
+            const type = request.headers["content-type"];
+            receiveFile(id, type, await readBody(request));
+            return response.writeHead(200).end();
+        }
+        if (route.startsWith("GET /media/")) {
+            const file = media.get(id);
+            if (!file) throw new HttpError(404);
+            return sendMedia(request, response, file);
+        }
+        if (request.method === "GET") {
+            return sendStatic(response, pathname);
+        }
+        throw new HttpError(404);
+    }
+
+    return http.createServer((request, response) => {
+        handle(request, response).catch((error) => {
+            if (!error.status) console.error(error);
+            response.writeHead(error.status ?? 500).end(error.message);
+        });
+    });
+}
+
+async function readBody(request) {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    return Buffer.concat(chunks);
+}
+
+async function readJson(request) {
+    try {
+        return JSON.parse(await readBody(request));
+    } catch {
+        throw new HttpError(400);
+    }
+}
+
+function sendJson(response, data) {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify(data));
+}
+
+// Safari only plays audio from servers that support range requests.
+function sendMedia(request, response, { type, body }) {
+    const headers = { "Accept-Ranges": "bytes", "Content-Type": type };
+    const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? "");
+    if (!range) return response.writeHead(200, headers).end(body);
+
+    const start = Number(range[1]);
+    const last = body.length - 1;
+    const end = range[2] ? Math.min(Number(range[2]), last) : last;
+    if (start > end) throw new HttpError(416);
+    headers["Content-Range"] = `bytes ${start}-${end}/${body.length}`;
+    response.writeHead(206, headers).end(body.subarray(start, end + 1));
+}
+
+function sendStatic(response, pathname) {
+    // "/lyria" -> "/lyria/index.html", as the CloudFront function will do.
+    const page = path.extname(pathname)
+        ? pathname
+        : path.posix.join(pathname, "index.html");
+    const file = path.join(STATIC_DIR, page);
+    const type = CONTENT_TYPES[path.extname(file)];
+    if (!file.startsWith(STATIC_DIR + path.sep) || !type) {
+        throw new HttpError(404);
+    }
+    let body;
+    try {
+        body = fs.readFileSync(file);
+    } catch {
+        throw new HttpError(404);
+    }
+    response.writeHead(200, {
+        "Cache-Control": "no-store",
+        "Content-Type": type,
+    });
+    response.end(body);
+}
+
+function sampleImage(index) {
+    return Buffer.from(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(${index * 55} 45% 45%)"/><text x="150" y="190" font-family="Arial" font-size="120" fill="#fff" text-anchor="middle">${index + 1}</text></svg>`,
+    );
+}
+
+// Three seconds of a quiet tone, with a different pitch for each song.
+function sampleTone(index) {
+    const rate = 8000;
+    const samples = rate * 3;
+    const wav = Buffer.alloc(44 + samples);
+    wav.write("RIFF", 0);
+    wav.writeUInt32LE(36 + samples, 4);
+    wav.write("WAVEfmt ", 8);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20); // PCM
+    wav.writeUInt16LE(1, 22); // Mono
+    wav.writeUInt32LE(rate, 24);
+    wav.writeUInt32LE(rate, 28);
+    wav.writeUInt16LE(1, 32);
+    wav.writeUInt16LE(8, 34); // Bits per sample
+    wav.write("data", 36);
+    wav.writeUInt32LE(samples, 40);
+    const pitch = 262 * 2 ** ((index * 2) / 12);
+    for (let i = 0; i < samples; i++) {
+        const wave = Math.sin((2 * Math.PI * pitch * i) / rate);
+        wav[44 + i] = 128 + Math.round(wave * 25);
+    }
+    return wav;
+}
+
+if (require.main === module) {
+    const port = Number(process.env.PORT ?? 8080);
+    createServer().listen(port, "127.0.0.1", () => {
+        console.log(`Player: http://localhost:${port}/`);
+        console.log(`Admin:  http://localhost:${port}/lyria`);
+    });
+}
+
+module.exports = { createServer };

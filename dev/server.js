@@ -14,6 +14,7 @@ const STATIC_DIR = path.join(__dirname, "..", "static");
 const CONTENT_TYPES = {
     ".css": "text/css",
     ".html": "text/html",
+    ".ico": "image/x-icon",
     ".js": "text/javascript",
     ".png": "image/png",
     ".svg": "image/svg+xml",

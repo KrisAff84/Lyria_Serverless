@@ -30,10 +30,14 @@ body {
 }
 
 .player-title {
-    color: var(--color1);
-    font-size: 25px;
-    margin-top: 10px;
-    font-family: 'optima', serif;
+    margin-top: 15px;
+}
+
+.player-title img {
+    display: block;
+    width: 75%;
+    height: auto;
+    margin: 0 auto;
 }
 
 #audio-player {
@@ -164,9 +168,6 @@ ion-icon {
 @media (max-width: 390px) {
     #song-list {
     font-size: 4vw;
-    }
-    .player-title {
-        font-size: 6vw;
     }
     .song-title {
         font-size: 4.5vw;

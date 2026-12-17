@@ -141,7 +141,7 @@ wheels = [
 
 [[package]]
 name = "lyria-serverless"
-version = "1.0.1"
+version = "1.1.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]

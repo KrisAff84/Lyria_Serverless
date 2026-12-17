@@ -28,12 +28,13 @@ jobs:
     needs: [upload_files]
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install boto3
-        run: pip install boto3
-
       - name: Invalidate CloudFront Cache
-        working-directory: hooks
-        run: python invalidate_cache.py
+        run: |-
+          id=$(aws cloudfront create-invalidation \
+            --distribution-id "$DISTRIBUTION" \
+            --paths "/*" \
+            --query Invalidation.Id --output text)
+          echo "Waiting for invalidation $id"
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$DISTRIBUTION" --id "$id"
+          echo "CloudFront cache invalidated"

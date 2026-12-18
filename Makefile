@@ -36,7 +36,8 @@ test-js: ## Run the static site JS tests
 build: ## Package the Lambdas into src/*.zip (Terraform builds its own on deploy)
 	rm -f src/*.zip
 	cd src && zip -X lambda.zip lambda_function.py && zip -X player.zip player.py \
-		&& zip -X admin.zip admin.py && zip -X signup_check.zip signup_check.py
+		&& zip -X admin.zip admin.py && zip -X signup_check.zip signup_check.py \
+		&& zip -X activity.zip activity.py
 
 clean: ## Remove build output and caches
 	rm -rf src/*.zip .pytest_cache .ruff_cache

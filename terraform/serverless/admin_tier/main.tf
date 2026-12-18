@@ -2,7 +2,7 @@
 The admin page's backend, for dev and prod:
 1. Cognito - Signs in with Google. Only allowed emails get in (cognito.tf)
 2. API Gateway - Only lets signed-in requests through to the admin Lambda (api.tf)
-3. Admin Lambda - Reads and saves the song catalog, and takes uploads (this file)
+3. Admin Lambda - Reads and saves the song catalog, takes uploads, and reads the listener stats (this file)
 4. Storage bucket settings - Lets the browser upload, and empties old files (storage.tf)
 
 Everything here is new: applying it changes nothing the player uses.
@@ -47,6 +47,11 @@ data "aws_dynamodb_table" "song_catalog" {
   name     = "${var.name_prefix}_song_catalog_${each.key}"
 }
 
+data "aws_dynamodb_table" "listener_stats" {
+  for_each = local.environments
+  name     = "${var.name_prefix}_listener_stats_${each.key}"
+}
+
 data "aws_s3_bucket" "storage" {
   for_each = local.environments
   bucket   = each.value.bucket
@@ -77,6 +82,8 @@ resource "aws_lambda_function" "admin" {
   environment {
     variables = {
       CATALOG_TABLE     = data.aws_dynamodb_table.song_catalog[each.key].name
+      STATS_TABLE       = data.aws_dynamodb_table.listener_stats[each.key].name
+      STATS_TIME_ZONE   = var.stats_time_zone
       BUCKET            = data.aws_s3_bucket.storage[each.key].bucket
       KEY_ROOT          = each.value.key_root
       MEDIA_DOMAIN      = var.media_domain
@@ -132,6 +139,12 @@ data "aws_iam_policy_document" "admin" {
     sid       = "Catalog"
     actions   = ["dynamodb:GetItem", "dynamodb:PutItem"]
     resources = [data.aws_dynamodb_table.song_catalog[each.key].arn]
+  }
+
+  statement {
+    sid       = "ListenerStats"
+    actions   = ["dynamodb:Query"]
+    resources = [data.aws_dynamodb_table.listener_stats[each.key].arn]
   }
 
   # Upload URLs are signed with this role, so it needs to be able to put uploads.

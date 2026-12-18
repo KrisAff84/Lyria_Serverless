@@ -3,7 +3,7 @@
 ##########################################################
 
 locals {
-  admin_routes = ["GET /catalog", "PUT /catalog", "POST /uploads"]
+  admin_routes = ["GET /catalog", "PUT /catalog", "POST /uploads", "GET /stats"]
   # One per environment and route, such as "dev GET /catalog".
   env_routes = {
     for pair in setproduct(keys(local.environments), local.admin_routes) :

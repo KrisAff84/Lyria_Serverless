@@ -18,3 +18,8 @@ data "aws_dynamodb_table" "song_catalog" {
   for_each = local.environments
   name     = "${var.name-prefix}_song_catalog_${each.key}"
 }
+
+data "aws_dynamodb_table" "listener_stats" {
+  for_each = local.environments
+  name     = "${var.name-prefix}_listener_stats_${each.key}"
+}

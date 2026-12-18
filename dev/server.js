@@ -55,6 +55,46 @@ function createServer({ fakeAdmin = true } = {}) {
     const uploads = new Map(); // uploadId -> { kind, contentType, size, mediaId? }
     let catalog = { version: 1, songs: SAMPLE_TITLES.map(sampleSong) };
 
+    const stats = sampleStats(catalog.songs);
+
+    // Like src/activity.py, but a visitor counts again after a restart
+    function recordActivity({ type, visitorId, songId, seconds }) {
+        const today = stats.days.at(-1);
+        const song = stats.songs.get(songId);
+        if (type === "visit") {
+            today.visits++;
+            stats.visitorsToday.add(visitorId);
+        } else if (type === "play" && song) {
+            song.plays++;
+        } else if (type === "listen" && song && seconds > 0) {
+            song.listenSeconds += seconds;
+        } else {
+            throw new HttpError(400);
+        }
+    }
+
+    // The same response as GET /stats in src/admin.py
+    function listenerStats() {
+        const visits = stats.days.reduce((sum, day) => sum + day.visits, 0);
+        const none = { plays: 0, listenSeconds: 0 };
+        const songs = catalog.songs.map(({ id, title }) => ({
+            id,
+            title,
+            deleted: false,
+            ...(stats.songs.get(id) ?? none),
+        }));
+        const listened = songs.reduce((sum, s) => sum + s.listenSeconds, 0);
+        return {
+            visits,
+            averageListenSeconds: visits ? Math.round(listened / visits) : 0,
+            days: stats.days.with(-1, {
+                ...stats.days.at(-1),
+                visitors: stats.visitorsToday.size,
+            }),
+            songs: songs.sort((a, b) => b.plays - a.plays),
+        };
+    }
+
     function addMedia(type, body) {
         const id = crypto.randomUUID();
         media.set(id, { type, body });
@@ -137,6 +177,7 @@ function createServer({ fakeAdmin = true } = {}) {
     function playerSongs() {
         const [first] = catalog.songs;
         return {
+            song_ids: catalog.songs.map((song) => song.id),
             song_list: catalog.songs.map((song) => song.title),
             audio_urls: catalog.songs.map((song) => song.audioUrl),
             image_urls: catalog.songs.map((song) => song.imageUrl),
@@ -160,6 +201,13 @@ function createServer({ fakeAdmin = true } = {}) {
         }
         if (route === "GET /player-api/index") {
             return sendJson(response, playerSongs());
+        }
+        if (route === "POST /player-api/activity") {
+            recordActivity(await readJson(request));
+            return response.writeHead(204).end();
+        }
+        if (route === "GET /admin-api/stats") {
+            return sendJson(response, listenerStats());
         }
         if (route === "GET /admin-api/catalog") {
             return sendJson(response, catalog);
@@ -250,16 +298,35 @@ function sendStatic(response, pathname) {
     response.end(body);
 }
 
+// Made-up activity for the 29 days before today.
+function sampleStats(songs) {
+    const days = Array.from({ length: 30 }, (_, index) => {
+        const date = new Date();
+        date.setDate(date.getDate() - (29 - index));
+        const visitors = index === 29 ? 0 : (index * 7) % 11;
+        return {
+            date: date.toLocaleDateString("sv-SE"), // YYYY-MM-DD
+            visits: visitors + Math.floor(visitors / 3),
+            visitors,
+        };
+    });
+    const totals = songs.map(({ id }, index) => {
+        const plays = 60 - index * 6;
+        return [id, { plays, listenSeconds: plays * 170 }];
+    });
+    return { days, songs: new Map(totals), visitorsToday: new Set() };
+}
+
 function sampleImage(index) {
     return Buffer.from(
         `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="hsl(${index * 55} 45% 45%)"/><text x="150" y="190" font-family="Arial" font-size="120" fill="#fff" text-anchor="middle">${index + 1}</text></svg>`,
     );
 }
 
-// Three seconds of a quiet tone, with a different pitch for each song.
+// 40 seconds of a quiet tone, long enough to count as a play, with a different pitch for each song.
 function sampleTone(index) {
     const rate = 8000;
-    const samples = rate * 3;
+    const samples = rate * 40;
     const wav = Buffer.alloc(44 + samples);
     wav.write("RIFF", 0);
     wav.writeUInt32LE(36 + samples, 4);

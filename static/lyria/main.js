@@ -2,6 +2,7 @@ import { createApi } from "./api.js";
 import { startApp } from "./app.js";
 import { createAuth, SignInError } from "./auth.js";
 import config from "./config.js";
+import { startListeners } from "./listeners.js";
 
 const byId = (id) => document.getElementById(id);
 
@@ -34,7 +35,8 @@ async function main() {
         byId("sign-out").hidden = false;
     }
 
-    await startApp(document, createApi(config.apiUrl, auth));
+    const api = createApi(config.apiUrl, auth);
+    await Promise.all([startApp(document, api), startListeners(document, api)]);
 }
 
 main();

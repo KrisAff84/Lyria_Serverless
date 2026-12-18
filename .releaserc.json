@@ -48,6 +48,10 @@
                     {
                         "label": "Admin sign-up check Lambda deployment package",
                         "path": "src/signup_check.zip"
+                    },
+                    {
+                        "label": "Player activity Lambda deployment package",
+                        "path": "src/activity.zip"
                     }
                 ]
             }

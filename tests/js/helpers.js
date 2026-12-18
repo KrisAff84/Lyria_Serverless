@@ -7,6 +7,7 @@ const readStatic = (file) =>
     fs.readFileSync(path.join(STATIC_DIR, file), "utf8");
 
 const SONGS = {
+    song_ids: ["id-1", "id-2", "id-3"],
     song_list: ["One", "Two", "Three"],
     audio_urls: ["one", "two", "three"].map((n) => `https://cdn.test/${n}.mp3`),
     image_urls: ["one", "two", "three"].map((n) => `https://cdn.test/${n}.png`),
@@ -20,6 +21,7 @@ const SONGS = {
 async function loadPage(
     respond = async () => ({ ok: true, json: async () => SONGS }),
     url = "https://lyria.test/",
+    { listening = true, prepare = () => {} } = {},
 ) {
     const dom = new JSDOM(readStatic("index.html"), {
         runScripts: "outside-only",
@@ -49,7 +51,15 @@ async function loadPage(
         audio.dispatchEvent(new window.Event("pause"));
     };
 
+    const beacons = [];
+    window.navigator.sendBeacon = (url, body) => {
+        beacons.push({ url, ...JSON.parse(body) });
+        return true;
+    };
+    prepare(window);
+
     window.eval(readStatic("dataFetcher.js"));
+    if (listening) window.eval(readStatic("listening.js"));
     window.eval(readStatic("scripts.js"));
     document.dispatchEvent(new window.Event("DOMContentLoaded"));
     await settle();
@@ -57,6 +67,7 @@ async function loadPage(
     const byId = (id) => document.getElementById(id);
     return {
         audio,
+        beacons,
         errors,
         requests,
         window,

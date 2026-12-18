@@ -51,3 +51,9 @@ variable "dev_origin" {
   type        = string
   default     = "http://localhost:8080"
 }
+
+variable "stats_time_zone" {
+  description = "When a day starts and ends in the listener stats. Keep the same as in application_tier."
+  type        = string
+  default     = "America/Chicago"
+}

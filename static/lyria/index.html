@@ -40,6 +40,52 @@
             <button id="discard" type="button" disabled>Discard</button>
             <button id="save" class="primary" type="button" disabled>Save changes</button>
         </footer>
+
+        <section id="listeners" aria-labelledby="listeners-heading" hidden>
+            <div class="section-header">
+                <h2 id="listeners-heading">Listeners</h2>
+                <button id="toggle-counting" type="button"></button>
+            </div>
+            <p id="counting-note" role="status"></p>
+            <p id="stats-status" role="status"></p>
+
+            <div id="stats" hidden>
+                <dl class="stat-tiles">
+                    <div>
+                        <dt>Total visits</dt>
+                        <dd id="total-visits"></dd>
+                    </div>
+                    <div>
+                        <dt>Average listening time per visit</dt>
+                        <dd id="average-listening"></dd>
+                    </div>
+                </dl>
+
+                <h3 id="chart-heading">Unique visitors each day</h3>
+                <p id="day-readout"></p>
+                <div class="chart">
+                    <span id="chart-most" aria-hidden="true"></span>
+                    <ol id="visitor-chart" aria-labelledby="chart-heading"></ol>
+                    <div class="chart-dates" aria-hidden="true">
+                        <span id="chart-start"></span>
+                        <span id="chart-end"></span>
+                    </div>
+                </div>
+
+                <h3 id="plays-heading">Plays per song</h3>
+                <p class="hint">A play is at least 30 seconds of listening.</p>
+                <table aria-labelledby="plays-heading">
+                    <thead>
+                        <tr>
+                            <th scope="col">Song</th>
+                            <th scope="col">Plays</th>
+                            <th scope="col">Time listened</th>
+                        </tr>
+                    </thead>
+                    <tbody id="song-stats"></tbody>
+                </table>
+            </div>
+        </section>
     </main>
 
     <dialog id="song-dialog" aria-labelledby="dialog-heading">

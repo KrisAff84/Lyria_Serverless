@@ -6,6 +6,8 @@
                       saying, or 409 if `version` is out of date
     POST /uploads  <- {kind, contentType, size}
                    -> {uploadId, url}, where `url` accepts a PUT of the file
+    GET  /stats    -> {visits, averageListenSeconds, days: [{date, visits, visitors}],
+                       songs: [{id, title, deleted, plays, listenSeconds}]}
 
 API Gateway only lets requests through with a valid Cognito ID token. This
 checks the email in it again, so taking someone out of ADMIN_EMAILS locks them
@@ -23,11 +25,13 @@ import os
 import re
 import uuid
 from base64 import b64decode
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import boto3
+from boto3.dynamodb.conditions import Key
 from botocore.config import Config
 from botocore.exceptions import ClientError
+from dateutil import tz
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -64,10 +68,13 @@ UPLOAD_URL_LIFETIME = 15 * 60  # Seconds
 UPLOAD_ID = re.compile(r"[0-9a-f]{32}")
 # Each saved file gets a new key, so browsers and CloudFront can keep it forever.
 CACHE_CONTROL = "public, max-age=31536000, immutable"
+DAYS_SHOWN = 30
+# When a day starts and ends. The same as in src/activity.py.
+TIME_ZONE = tz.gettz(os.environ.get("STATS_TIME_ZONE", "UTC"))
 
-table = boto3.resource("dynamodb", region_name=REGION).Table(
-    os.environ["CATALOG_TABLE"]
-)
+dynamodb = boto3.resource("dynamodb", region_name=REGION)
+table = dynamodb.Table(os.environ["CATALOG_TABLE"])
+stats_table = dynamodb.Table(os.environ["STATS_TABLE"])
 s3 = boto3.client("s3", region_name=REGION, config=Config(signature_version="s3v4"))
 cloudfront = boto3.client("cloudfront", region_name=REGION)
 
@@ -369,8 +376,78 @@ def invalidate_player_cache():
     return True
 
 
+##########################################################
+# GET /stats
+##########################################################
+
+
+def get_stats(_body, _email):
+    """Totals since counting began, and visitors for each of the last 30 days."""
+    by_date = {item["id"]: item for item in load_stats("day")}
+    visits = sum(count(day, "visits") for day in by_date.values())
+    listened = sum(count(day, "listenSeconds") for day in by_date.values())
+
+    today = datetime.now(TIME_ZONE).date()
+    dates = [
+        (today - timedelta(days=age)).isoformat() for age in reversed(range(DAYS_SHOWN))
+    ]
+    return {
+        "visits": visits,
+        "averageListenSeconds": round(listened / visits) if visits else 0,
+        "days": [
+            {
+                "date": date,
+                "visits": count(by_date.get(date, {}), "visits"),
+                "visitors": count(by_date.get(date, {}), "visitors"),
+            }
+            for date in dates
+        ],
+        "songs": song_stats(),
+    }
+
+
+def song_stats():
+    """Every song's totals, most played first, including deleted songs' totals."""
+    songs = {
+        song["id"]: {
+            "id": song["id"],
+            "title": song["title"],
+            "deleted": False,
+            "plays": 0,
+            "listenSeconds": 0,
+        }
+        for song in load_catalog()["songs"]
+    }
+    for item in load_stats("song"):
+        _, song_id = item["id"].split("#", 1)
+        song = songs.setdefault(
+            song_id, {"id": song_id, "deleted": True, "plays": 0, "listenSeconds": 0}
+        )
+        if song["deleted"]:
+            song["title"] = item["title"]  # The last one it had, as days are in order
+        song["plays"] += count(item, "plays")
+        song["listenSeconds"] += count(item, "listenSeconds")
+    return sorted(songs.values(), key=lambda song: -song["plays"])
+
+
+def load_stats(kind):
+    """Every item of one kind, oldest day first."""
+    query = {"KeyConditionExpression": Key("kind").eq(kind)}
+    while True:
+        page = stats_table.query(**query)
+        yield from page["Items"]
+        if "LastEvaluatedKey" not in page:
+            return
+        query["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+
+
+def count(item, name):
+    return int(item.get(name, 0))
+
+
 ROUTES = {
     "GET /catalog": get_catalog,
+    "GET /stats": get_stats,
     "PUT /catalog": save_catalog,
     "POST /uploads": start_upload,
 }

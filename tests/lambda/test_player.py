@@ -50,6 +50,7 @@ def test_returns_the_songs_in_catalog_order(player):
     assert response["headers"] == {"Content-Type": "application/json"}
     base = "https://cdn.example.com/songs"
     assert json.loads(response["body"]) == {
+        "song_ids": ["Two", "One"],
         "song_list": ["Two", "One"],
         "audio_urls": [f"{base}/Two/audio.mp3", f"{base}/One/audio.mp3"],
         "image_urls": [f"{base}/Two/image.jpg", f"{base}/One/image.jpg"],

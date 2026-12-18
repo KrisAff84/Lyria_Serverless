@@ -212,3 +212,36 @@ resource "aws_dynamodb_table" "song_catalog" {
     enabled = true
   }
 }
+
+#######################################################
+# Listener Stats
+# Running totals for each day. src/activity.py describes the items
+#######################################################
+
+resource "aws_dynamodb_table" "listener_stats" {
+  for_each     = toset(["dev", "prod"])
+  name         = "${var.name_prefix}_listener_stats_${each.key}"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "kind"
+  range_key    = "id"
+
+  attribute {
+    name = "kind"
+    type = "S"
+  }
+
+  attribute {
+    name = "id"
+    type = "S"
+  }
+
+  # Only visitor items have this
+  ttl {
+    attribute_name = "expiresAt"
+    enabled        = true
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+}

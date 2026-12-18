@@ -50,21 +50,28 @@ for item in paths_to_upload:
             if sub_item not in excluded_paths:
                 objects_to_upload.append(f"{item}/{sub_item}")
 
+# Browsers check pages, styles and scripts for changes on every visit (a quick
+# "not modified" when nothing changed), so a deploy reaches everyone at once.
+# CloudFront keeps its copy until the deploy invalidates it. Without a
+# Cache-Control header, browsers guess, and can keep old files for weeks.
+cache_control = {
+    "html": "max-age=0, s-maxage=31536000",
+    "css": "max-age=0, s-maxage=31536000",
+    "js": "max-age=0, s-maxage=31536000",
+}
+default_cache_control = "max-age=86400, s-maxage=31536000"
+
 print("Files to upload:")
 for object in objects_to_upload:
     print(object)
-    if object.split(".")[1] in content_type:
-        s3.upload_file(
-            f"{path}/{object}",
-            bucket_name,
-            object,
-            ExtraArgs={"ContentType": content_type[f'{object.split(".")[1]}']},
-        )
-
+    extension = object.split(".")[1]
+    extra_args = {"CacheControl": cache_control.get(extension, default_cache_control)}
+    if extension in content_type:
+        extra_args["ContentType"] = content_type[extension]
     else:
-        s3.upload_file(f"{path}/{object}", bucket_name, object)
         print(
             f"Content type for {object} not found. ContentType will need to be added to file manually in the S3 console."
         )
+    s3.upload_file(f"{path}/{object}", bucket_name, object, ExtraArgs=extra_args)
 
 print(f"Files uploaded to {bucket_name} successfully.")

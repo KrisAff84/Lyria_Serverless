@@ -29,8 +29,9 @@ body {
     background-color: var(--color5);
 }
 
+/* Same space above and below, so the logo sits centered over the song image */
 .player-title {
-    margin-top: 15px;
+    margin: 15px 0;
 }
 
 .player-title img {
@@ -88,9 +89,10 @@ ion-icon {
 }
 
 #song-image {
+    display: block;
     width: 90%;
     height: auto;
-    margin-top: 10px;
+    margin: 0 auto;
 }
 
 #list-container {
@@ -152,7 +154,6 @@ ion-icon {
 
 @media (max-width: 440px) {
     #player-container {
-        padding-top: 4vh;
         border-width: 4px;
         width: 100%;
         margin: 0;

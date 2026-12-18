@@ -8,9 +8,11 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <title>Meet The Afflerbaughs</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="dataFetcher.js"></script>
-    <script src="scripts.js" defer></script>
+    <!-- ?v=2 makes browsers that cached these before the deploy started sending
+         Cache-Control fetch them again. Later changes don't need a new number. -->
+    <link rel="stylesheet" href="styles.css?v=2">
+    <script src="dataFetcher.js?v=2"></script>
+    <script src="scripts.js?v=2" defer></script>
 </head>
 
 <body style="background-color:var(--color1);">

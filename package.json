@@ -1,6 +1,6 @@
 {
   "name": "lyria-serverless",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "Development and release tooling for Lyria",
   "engines": {

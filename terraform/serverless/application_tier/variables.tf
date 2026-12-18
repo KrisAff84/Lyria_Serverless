@@ -37,3 +37,13 @@ variable "media_domain" {
   type        = string
   default     = "d339fsp1ckp0lm.cloudfront.net"
 }
+
+######################################################
+# Listener Stats Variables
+######################################################
+
+variable "stats_time_zone" {
+  description = "When a day starts and ends in the listener stats. Keep the same as in admin_tier."
+  type        = string
+  default     = "America/Chicago"
+}

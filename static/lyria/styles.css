@@ -255,6 +255,137 @@ footer {
     flex: 1 1 200px;
 }
 
+/*************** Listeners ****************/
+
+#listeners {
+    padding: 24px 0 20px;
+}
+
+.section-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+#listeners h3 {
+    margin-top: 24px;
+    font-size: 16px;
+}
+
+#counting-note,
+#day-readout,
+.hint {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.stat-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.stat-tiles div {
+    flex: 1 1 200px;
+    padding: 14px;
+    border-radius: 8px;
+    background-color: var(--navy);
+}
+
+.stat-tiles dt {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.stat-tiles dd {
+    margin-top: 4px;
+    font-size: 28px;
+}
+
+.chart {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background-color: var(--navy);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+#visitor-chart {
+    display: flex;
+    height: 120px;
+    margin: 4px 0;
+    border-top: 1px solid rgba(153, 163, 172, .3);
+    border-bottom: 1px solid var(--muted);
+    list-style: none;
+}
+
+/* The whole column can be hovered or tapped, however short its bar is */
+#visitor-chart li {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    padding: 0 1px;
+}
+
+#visitor-chart li.selected {
+    background-color: rgba(153, 163, 172, .25);
+}
+
+.bar {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    background-color: var(--accent);
+}
+
+.chart-dates {
+    display: flex;
+    justify-content: space-between;
+}
+
+table {
+    width: 100%;
+    margin-top: 10px;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 9px 6px;
+    border-bottom: 1px solid rgba(153, 163, 172, .3);
+    font-weight: normal;
+    text-align: right;
+}
+
+th:first-child {
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+td {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+thead th {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /*************** Dialog ****************/
 
 dialog {

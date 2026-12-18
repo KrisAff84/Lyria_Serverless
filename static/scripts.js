@@ -26,6 +26,7 @@ function initializePlayer(data) {
     const initialSongTitle = data.current_title;
     const initialImage = data.current_image_url;
     const initialAudio = data.current_audio_url;
+    window.trackListening?.(audioPlayer, () => data.song_ids?.[songIdx]);
 
     // Set initial Song Title
     const dynamicTitle = document.getElementById("dynamic-title");

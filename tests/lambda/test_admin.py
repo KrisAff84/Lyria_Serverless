@@ -1,6 +1,6 @@
 import importlib
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import boto3
 import pytest
@@ -26,6 +26,7 @@ def aws(monkeypatch):
         "MEDIA_DOMAIN": "cdn.example.com",
         "ADMIN_EMAILS": " Admin@Example.com , other@example.com",
         "CATALOG_TABLE": TABLE,
+        "STATS_TABLE": "stats-test",
         "DISTRIBUTION_ID": "",
         "INVALIDATION_PATH": "/prod/index",
     }.items():
@@ -39,6 +40,18 @@ def aws(monkeypatch):
             TableName=TABLE,
             KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}],
             AttributeDefinitions=[{"AttributeName": "id", "AttributeType": "S"}],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        stats = dynamodb.create_table(
+            TableName="stats-test",
+            KeySchema=[
+                {"AttributeName": "kind", "KeyType": "HASH"},
+                {"AttributeName": "id", "KeyType": "RANGE"},
+            ],
+            AttributeDefinitions=[
+                {"AttributeName": "kind", "AttributeType": "S"},
+                {"AttributeName": "id", "AttributeType": "S"},
+            ],
             BillingMode="PAY_PER_REQUEST",
         )
         songs = []
@@ -56,7 +69,12 @@ def aws(monkeypatch):
 
         import admin
 
-        yield {"admin": importlib.reload(admin), "s3": s3, "table": table}
+        yield {
+            "admin": importlib.reload(admin),
+            "s3": s3,
+            "table": table,
+            "stats": stats,
+        }
 
 
 @pytest.fixture
@@ -415,3 +433,60 @@ def test_says_so_when_the_players_cache_cant_be_cleared(aws, admin, monkeypatch)
     assert status == 200
     assert "up to a day" in body["notice"]
     assert saved_catalog(aws)[0] == 2
+
+
+def test_stats_are_empty_before_anyone_visits(admin):
+    status, stats = call(admin, "GET /stats")
+
+    assert status == 200
+    assert (stats["visits"], stats["averageListenSeconds"]) == (0, 0)
+    assert len(stats["days"]) == 30
+    assert [(song["title"], song["plays"]) for song in stats["songs"]] == [
+        ("One", 0),
+        ("Two", 0),
+    ]
+
+
+def test_stats_total_every_day_and_list_the_last_30(aws):
+    today = datetime.now(UTC).date()
+    old = today - timedelta(days=45)
+    for item in [
+        {"kind": "day", "id": f"{old}", "visits": 6, "visitors": 5},
+        {
+            "kind": "day",
+            "id": f"{today}",
+            "visits": 4,
+            "visitors": 3,
+            "listenSeconds": 605,
+        },
+        {"kind": "song", "id": f"{old}#{TWO}", "title": "Old name", "plays": 2},
+        {
+            "kind": "song",
+            "id": f"{today}#{TWO}",
+            "title": "Two",
+            "plays": 1,
+            "listenSeconds": 90,
+        },
+        {"kind": "song", "id": f"{old}#gone", "title": "First name", "plays": 1},
+        {"kind": "song", "id": f"{today}#gone", "title": "Gone", "plays": 1},
+        {"kind": "visitor", "id": f"{today}#{'a' * 32}", "visits": 4},
+    ]:
+        aws["stats"].put_item(Item=item)
+
+    status, stats = call(aws["admin"], "GET /stats")
+
+    assert status == 200
+    assert stats["visits"] == 10
+    assert stats["averageListenSeconds"] == 60
+    assert stats["days"][-1] == {"date": f"{today}", "visits": 4, "visitors": 3}
+    assert sum(day["visits"] for day in stats["days"]) == 4
+    assert [
+        (song["title"], song["deleted"], song["plays"], song["listenSeconds"])
+        for song in stats["songs"]
+    ] == [("Two", False, 3, 90), ("Gone", True, 2, 0), ("One", False, 0, 0)]
+
+
+def test_stats_need_an_admin(admin):
+    claims = {**ADMIN, "email": "someone@example.com"}
+
+    assert call(admin, "GET /stats", claims=claims)[0] == 403

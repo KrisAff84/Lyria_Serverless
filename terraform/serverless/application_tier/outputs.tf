@@ -17,3 +17,11 @@ output "prod_cloudfront_url" {
 output "cloudfront_distribution_id" {
   value = aws_cloudfront_distribution.lyria_lambda_cloudfront.id
 }
+
+# For static/listening.js
+output "activity_urls" {
+  value = {
+    for env in local.environments :
+    env => "${aws_apigatewayv2_api.lyria_lambda_api[env].api_endpoint}/${aws_apigatewayv2_stage.lyria[env].name}/activity"
+  }
+}

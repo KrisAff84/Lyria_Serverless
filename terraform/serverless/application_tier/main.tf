@@ -4,6 +4,7 @@ It provisions the following resources:
 1. Lambda function - To get the song order from DynamoDB and return the song list, audio, and image files from S3
 2. API Gateway - To expose the Lambda function as an API
 3. CloudFront - To cache the API Gateway responses
+4. Activity Lambda - To count visits and listening, for the admin page's stats (activity.tf)
 
 TODO: Add a Lambda Authorizer to the API Gateway to authenticate requests
 Add Custom header to CloudFront origin (x-custom-header with random 16 digit value)
@@ -68,6 +69,14 @@ resource "aws_apigatewayv2_stage" "lyria" {
   # Only the original Lambda uses this
   stage_variables = {
     bucket = "lyria-storage-2024-${each.key}"
+  }
+
+  # Anyone can call this route, and each call writes to DynamoDB. The limit stops
+  # runaway costs, and leaves the song list alone.
+  route_settings {
+    route_key              = aws_apigatewayv2_route.activity[each.key].route_key
+    throttling_burst_limit = 20
+    throttling_rate_limit  = 10
   }
 }
 

@@ -22,6 +22,7 @@ def handler(event, context):
     if not item or not item["songs"]:
         raise RuntimeError(f"No songs found in {table.name}")
 
+    ids = [song["id"] for song in item["songs"]]
     titles = [song["title"] for song in item["songs"]]
     audio_urls = [f"{MEDIA_URL}/{song['audioKey']}" for song in item["songs"]]
     image_urls = [f"{MEDIA_URL}/{song['imageKey']}" for song in item["songs"]]
@@ -31,6 +32,7 @@ def handler(event, context):
         "headers": {"Content-Type": "application/json"},
         "body": json.dumps(
             {
+                "song_ids": ids,
                 "song_list": titles,
                 "audio_urls": audio_urls,
                 "image_urls": image_urls,

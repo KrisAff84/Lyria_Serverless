@@ -5,6 +5,8 @@
 //                     saying, or 409 if `version` is out of date
 //   POST /uploads  <- { kind, contentType, size }
 //                  -> { uploadId, url }, where `url` accepts a PUT of the file
+//   GET  /stats    -> { visits, averageListenSeconds, days: [{ date, visits, visitors }],
+//                       songs: [{ id, title, deleted, plays, listenSeconds }] }
 // With `auth`, every request carries its ID token.
 
 export class ApiError extends Error {
@@ -35,6 +37,7 @@ export function createApi(baseUrl, auth = null) {
 
     return {
         getCatalog: () => request("GET", "/catalog"),
+        getStats: () => request("GET", "/stats"),
         saveCatalog: (catalog) => request("PUT", "/catalog", catalog),
 
         async uploadFile(file, kind, { onProgress, signal }) {

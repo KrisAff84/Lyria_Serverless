@@ -102,10 +102,8 @@ ion-icon {
     margin-bottom: 15px;
     background-color: var(--color4);
     border: 1px solid var(--color1);
-    max-height: 150px;
-    overflow-y: scroll;
-    overflow-x: hidden;
-    scroll-behavior: smooth;
+    /* Both axes: hidden on one axis alone turns the other into a scroller */
+    overflow: hidden;
 }
 
 #song-list {
@@ -181,22 +179,4 @@ ion-icon {
     backface-visibility: hidden;
     perspective: 1000px;
     will-change: transform;
-}
-
-/************* Custom Scrollbar *************/
-
-#list-container::-webkit-scrollbar {
-    width: .6em;
-}
-
-#list-container::-webkit-scrollbar-track {
-    background-color: var(--color6);
-    border-radius: 100vw;
-    margin-block: .18em;
-}
-
-#list-container::-webkit-scrollbar-thumb {
-    background-color: var(--color4);
-    border-radius: 100vw;
-    border: .18em solid var(--color6);
 }
